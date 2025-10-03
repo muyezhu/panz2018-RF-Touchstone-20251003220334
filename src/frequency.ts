@@ -1,7 +1,12 @@
 /**
- * Frequency units: 'Hz', 'kHz', 'MHz', 'GHz'
+ * Speed of light in m/s
  */
-export const FrequencyUnits = ['Hz', 'kHz', 'MHz', 'GHz'] as const
+const speedOfLight = 299792458
+
+/**
+ * Frequency units: 'Hz', 'kHz', 'MHz', 'GHz', 'THz'
+ */
+export const FrequencyUnits = ['Hz', 'kHz', 'MHz', 'GHz', 'THz'] as const
 
 /**
  * Type definition for frequency units
@@ -9,8 +14,17 @@ export const FrequencyUnits = ['Hz', 'kHz', 'MHz', 'GHz'] as const
  * - kHz: Kilohertz (10³ Hz)
  * - MHz: Megahertz (10⁶ Hz)
  * - GHz: Gigahertz (10⁹ Hz)
+ * - THz: Terahertz (10¹² Hz)
  */
 export type FrequencyUnit = (typeof FrequencyUnits)[number]
+
+const multipliers = {
+  hz: 1,
+  khz: 1e3,
+  mhz: 1e6,
+  ghz: 1e9,
+  thz: 1e12
+}
 
 /**
  * Class representing frequency data in RF and microwave engineering
@@ -66,6 +80,9 @@ export class Frequency {
         break
       case 'ghz':
         this._unit = 'GHz'
+        break
+      case 'thz':
+        this._unit = 'THz'
         break
       default:
         throw new Error(`Unknown frequency unit: ${unit}`)
@@ -135,5 +152,87 @@ export class Frequency {
    */
   get f_scaled(): number[] {
     return this._f_scaled
+  }
+
+  private from_hz(value: number[]): number[] {
+    const multiplier = multipliers[this.unit.toLowerCase() as keyof typeof multipliers]
+    return value.map((v) => v / multiplier)
+  }
+
+  private to_hz(value: number[]): number[] {
+    const multiplier = multipliers[this.unit.toLowerCase() as keyof typeof multipliers]
+    return value.map((v) => v * multiplier)
+  }
+
+  // Frequency getters/setters
+  get f_hz(): number[] {
+    return this.to_hz(this.f_scaled)
+  }
+  set f_hz(value: number[]) {
+    this.f_scaled = this.from_hz(value)
+  }
+
+  get f_khz(): number[] {
+    return this.to_hz(this.f_scaled).map((v) => v / 1e3)
+  }
+  set f_khz(value: number[]) {
+    this.f_scaled = this.from_hz(value.map((v) => v * 1e3))
+  }
+
+  get f_mhz(): number[] {
+    return this.to_hz(this.f_scaled).map((v) => v / 1e6)
+  }
+  set f_mhz(value: number[]) {
+    this.f_scaled = this.from_hz(value.map((v) => v * 1e6))
+  }
+
+  get f_ghz(): number[] {
+    return this.to_hz(this.f_scaled).map((v) => v / 1e9)
+  }
+  set f_ghz(value: number[]) {
+    this.f_scaled = this.from_hz(value.map((v) => v * 1e9))
+  }
+
+  get f_thz(): number[] {
+    return this.to_hz(this.f_scaled).map((v) => v / 1e12)
+  }
+  set f_thz(value: number[]) {
+    this.f_scaled = this.from_hz(value.map((v) => v * 1e12))
+  }
+
+  // Wavelength getters/setters
+  get wavelength_m(): number[] {
+    return this.to_hz(this.f_scaled).map((v) => speedOfLight / v)
+  }
+  set wavelength_m(value: number[]) {
+    this.f_hz = value.map((v) => speedOfLight / v)
+  }
+
+  get wavelength_cm(): number[] {
+    return this.wavelength_m.map((v) => v * 100)
+  }
+  set wavelength_cm(value: number[]) {
+    this.wavelength_m = value.map((v) => v / 100)
+  }
+
+  get wavelength_mm(): number[] {
+    return this.wavelength_m.map((v) => v * 1000)
+  }
+  set wavelength_mm(value: number[]) {
+    this.wavelength_m = value.map((v) => v / 1000)
+  }
+
+  get wavelength_um(): number[] {
+    return this.wavelength_m.map((v) => v * 1e6)
+  }
+  set wavelength_um(value: number[]) {
+    this.wavelength_m = value.map((v) => v / 1e6)
+  }
+
+  get wavelength_nm(): number[] {
+    return this.wavelength_m.map((v) => v * 1e9)
+  }
+  set wavelength_nm(value: number[]) {
+    this.wavelength_m = value.map((v) => v / 1e9)
   }
 }
