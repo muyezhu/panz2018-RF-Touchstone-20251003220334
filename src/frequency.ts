@@ -1,7 +1,7 @@
 /**
- * Frequency units: 'Hz', 'kHz', 'MHz', 'GHz'
+ * Frequency units: 'Hz', 'kHz', 'MHz', 'GHz', 'THz'
  */
-export const FrequencyUnits = ['Hz', 'kHz', 'MHz', 'GHz'] as const
+export const FrequencyUnits = ['Hz', 'kHz', 'MHz', 'GHz', 'THz'] as const
 
 /**
  * Type definition for frequency units
@@ -9,8 +9,25 @@ export const FrequencyUnits = ['Hz', 'kHz', 'MHz', 'GHz'] as const
  * - kHz: Kilohertz (10³ Hz)
  * - MHz: Megahertz (10⁶ Hz)
  * - GHz: Gigahertz (10⁹ Hz)
+ * - THz: Terahertz (10¹² Hz)
  */
 export type FrequencyUnit = (typeof FrequencyUnits)[number]
+
+/**
+ * Conversion factors from each frequency unit to Hz
+ */
+const FrequencyToHz: Record<FrequencyUnit, number> = {
+  Hz: 1,
+  kHz: 1e3,
+  MHz: 1e6,
+  GHz: 1e9,
+  THz: 1e12,
+}
+
+/**
+ * Speed of light in vacuum (m/s)
+ */
+const SPEED_OF_LIGHT = 299792458
 
 /**
  * Class representing frequency data in RF and microwave engineering
@@ -66,6 +83,9 @@ export class Frequency {
         break
       case 'ghz':
         this._unit = 'GHz'
+        break
+      case 'thz':
+        this._unit = 'THz'
         break
       default:
         throw new Error(`Unknown frequency unit: ${unit}`)
@@ -135,5 +155,194 @@ export class Frequency {
    */
   get f_scaled(): number[] {
     return this._f_scaled
+  }
+
+  /**
+   * Converts frequency values from the current unit to Hz
+   * @private
+   */
+  private toHz(): number[] {
+    const factor = FrequencyToHz[this._unit]
+    return this._f_scaled.map((f) => f * factor)
+  }
+
+  /**
+   * Converts frequency values from Hz to the specified unit
+   * @private
+   */
+  private fromHz(frequencies: number[], targetUnit: FrequencyUnit): number[] {
+    const factor = FrequencyToHz[targetUnit]
+    return frequencies.map((f) => f / factor)
+  }
+
+  // ============= Frequency Getters/Setters =============
+
+  /**
+   * Gets frequency values in Hz
+   * @returns Array of frequency values in Hz
+   */
+  get f_Hz(): number[] {
+    return this.toHz()
+  }
+
+  /**
+   * Sets frequency values in Hz
+   * @param value - Array of frequency values in Hz
+   */
+  set f_Hz(value: number[]) {
+    this.f_scaled = this.fromHz(value, this._unit)
+  }
+
+  /**
+   * Gets frequency values in kHz
+   * @returns Array of frequency values in kHz
+   */
+  get f_kHz(): number[] {
+    return this.toHz().map((f) => f / 1e3)
+  }
+
+  /**
+   * Sets frequency values in kHz
+   * @param value - Array of frequency values in kHz
+   */
+  set f_kHz(value: number[]) {
+    const hz = value.map((f) => f * 1e3)
+    this.f_scaled = this.fromHz(hz, this._unit)
+  }
+
+  /**
+   * Gets frequency values in MHz
+   * @returns Array of frequency values in MHz
+   */
+  get f_MHz(): number[] {
+    return this.toHz().map((f) => f / 1e6)
+  }
+
+  /**
+   * Sets frequency values in MHz
+   * @param value - Array of frequency values in MHz
+   */
+  set f_MHz(value: number[]) {
+    const hz = value.map((f) => f * 1e6)
+    this.f_scaled = this.fromHz(hz, this._unit)
+  }
+
+  /**
+   * Gets frequency values in GHz
+   * @returns Array of frequency values in GHz
+   */
+  get f_GHz(): number[] {
+    return this.toHz().map((f) => f / 1e9)
+  }
+
+  /**
+   * Sets frequency values in GHz
+   * @param value - Array of frequency values in GHz
+   */
+  set f_GHz(value: number[]) {
+    const hz = value.map((f) => f * 1e9)
+    this.f_scaled = this.fromHz(hz, this._unit)
+  }
+
+  /**
+   * Gets frequency values in THz
+   * @returns Array of frequency values in THz
+   */
+  get f_THz(): number[] {
+    return this.toHz().map((f) => f / 1e12)
+  }
+
+  /**
+   * Sets frequency values in THz
+   * @param value - Array of frequency values in THz
+   */
+  set f_THz(value: number[]) {
+    const hz = value.map((f) => f * 1e12)
+    this.f_scaled = this.fromHz(hz, this._unit)
+  }
+
+  // ============= Wavelength Getters/Setters =============
+
+  /**
+   * Gets wavelength values in meters
+   * @returns Array of wavelength values in meters
+   * @remarks Wavelength λ = c / f where c is speed of light
+   */
+  get wavelength_m(): number[] {
+    return this.toHz().map((f) => (f > 0 ? SPEED_OF_LIGHT / f : 0))
+  }
+
+  /**
+   * Sets frequency values from wavelength in meters
+   * @param value - Array of wavelength values in meters
+   * @remarks Frequency f = c / λ where c is speed of light
+   */
+  set wavelength_m(value: number[]) {
+    const hz = value.map((lambda) => (lambda > 0 ? SPEED_OF_LIGHT / lambda : 0))
+    this.f_scaled = this.fromHz(hz, this._unit)
+  }
+
+  /**
+   * Gets wavelength values in centimeters
+   * @returns Array of wavelength values in centimeters
+   */
+  get wavelength_cm(): number[] {
+    return this.wavelength_m.map((lambda) => lambda * 100)
+  }
+
+  /**
+   * Sets frequency values from wavelength in centimeters
+   * @param value - Array of wavelength values in centimeters
+   */
+  set wavelength_cm(value: number[]) {
+    this.wavelength_m = value.map((lambda) => lambda / 100)
+  }
+
+  /**
+   * Gets wavelength values in millimeters
+   * @returns Array of wavelength values in millimeters
+   */
+  get wavelength_mm(): number[] {
+    return this.wavelength_m.map((lambda) => lambda * 1000)
+  }
+
+  /**
+   * Sets frequency values from wavelength in millimeters
+   * @param value - Array of wavelength values in millimeters
+   */
+  set wavelength_mm(value: number[]) {
+    this.wavelength_m = value.map((lambda) => lambda / 1000)
+  }
+
+  /**
+   * Gets wavelength values in micrometers (μm)
+   * @returns Array of wavelength values in micrometers
+   */
+  get wavelength_um(): number[] {
+    return this.wavelength_m.map((lambda) => lambda * 1e6)
+  }
+
+  /**
+   * Sets frequency values from wavelength in micrometers (μm)
+   * @param value - Array of wavelength values in micrometers
+   */
+  set wavelength_um(value: number[]) {
+    this.wavelength_m = value.map((lambda) => lambda / 1e6)
+  }
+
+  /**
+   * Gets wavelength values in nanometers
+   * @returns Array of wavelength values in nanometers
+   */
+  get wavelength_nm(): number[] {
+    return this.wavelength_m.map((lambda) => lambda * 1e9)
+  }
+
+  /**
+   * Sets frequency values from wavelength in nanometers
+   * @param value - Array of wavelength values in nanometers
+   */
+  set wavelength_nm(value: number[]) {
+    this.wavelength_m = value.map((lambda) => lambda / 1e9)
   }
 }
